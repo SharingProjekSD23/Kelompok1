@@ -1,2 +1,7 @@
-id\bpbd\BpbdApplication.class
 id\bpbd\BpbdController.class
+id\bpbd\ValidasiController$Target.class
+id\bpbd\ValidasiController.class
+id\bpbd\DashboardKebencanaanController.class
+id\bpbd\ValidasiController$TableResult.class
+id\bpbd\BpbdApplication.class
+id\bpbd\ValidasiController$DateRange.class

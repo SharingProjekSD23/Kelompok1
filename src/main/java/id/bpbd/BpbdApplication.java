@@ -51,16 +51,18 @@ class BpbdController {
                 """;
             case "logistik_masuk" -> """
                 SELECT * FROM bidang2.v_rujukan_logistik_masuk
+                WHERE status_approval='Disetujui'
                 ORDER BY tanggal DESC, id_baris_masuk DESC
                 """;
             case "logistik_keluar" -> """
                 SELECT id_baris_keluar, id_transaksi_keluar, id_bencana, tanggal_transaksi, nama_bencana,
                        kecamatan, kelurahan, nama_barang, jumlah, keterangan, status_approval
                 FROM bidang2.v_rujukan_logistik_keluar
+                WHERE status_approval='Disetujui'
                 ORDER BY tanggal_transaksi DESC, id_baris_keluar DESC
                 """;
-            case "v_rujukan_logistik_masuk" -> "SELECT * FROM bidang2.v_rujukan_logistik_masuk ORDER BY tanggal DESC, id_baris_masuk DESC";
-            case "v_rujukan_logistik_keluar" -> "SELECT * FROM bidang2.v_rujukan_logistik_keluar ORDER BY tanggal_transaksi DESC, id_baris_keluar DESC";
+            case "v_rujukan_logistik_masuk" -> "SELECT * FROM bidang2.v_rujukan_logistik_masuk WHERE status_approval='Disetujui' ORDER BY tanggal DESC, id_baris_masuk DESC";
+            case "v_rujukan_logistik_keluar" -> "SELECT * FROM bidang2.v_rujukan_logistik_keluar WHERE status_approval='Disetujui' ORDER BY tanggal_transaksi DESC, id_baris_keluar DESC";
             default -> throw new IllegalArgumentException("Tabel tidak dikenal: " + tabel);
         };
         List<Map<String,Object>> rows = jdbc.queryForList(sql);
@@ -126,7 +128,7 @@ class BpbdController {
           <style>
             :root{--orange:#f15a24;--orange-deep:#c83e12;--orange-soft:#fff0e8;--navy:#142b45;--ink:#172b40;--muted:#6b7c8f;--line:#e7edf2;--canvas:#f4f7fa;--shadow:0 16px 42px rgba(22,43,65,.07)}
             *{box-sizing:border-box}html{scroll-behavior:smooth}
-            body{margin:0;color:var(--ink);font-family:"Plus Jakarta Sans","Inter","Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.55;background:radial-gradient(ellipse at 8% 0%,rgba(241,90,36,.09),transparent 28%),radial-gradient(ellipse at 100% 20%,rgba(32,62,93,.08),transparent 30%),var(--canvas);min-height:100vh}
+            body{margin:0;color:var(--ink);font-family:"Inter","Inter","Segoe UI",Arial,sans-serif;font-size:14px;line-height:1.55;background:radial-gradient(ellipse at 8% 0%,rgba(241,90,36,.09),transparent 28%),radial-gradient(ellipse at 100% 20%,rgba(32,62,93,.08),transparent 30%),var(--canvas);min-height:100vh}
             .main{margin:0 auto;padding:30px 34px 24px;width:100%;max-width:1640px}
             .topbar{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:0 0 25px;padding:31px 34px;min-height:190px;border-radius:24px;color:#fff;background:linear-gradient(118deg,#142b45 0%,#203e5d 48%,#f15a24 100%);box-shadow:0 18px 38px rgba(20,43,69,.18);position:relative;overflow:hidden;isolation:isolate}
             .topbar:before{content:"";position:absolute;z-index:-1;width:390px;height:390px;border:1px solid rgba(255,255,255,.14);border-radius:50%;right:13%;top:-265px;box-shadow:0 0 0 35px rgba(255,255,255,.035),0 0 0 75px rgba(255,255,255,.025)}
@@ -369,8 +371,227 @@ class BpbdController {
             .columns-picker>.column-menu.show{display:block}
             @media(max-width:650px){.columns-picker{grid-template-columns:1fr;grid-template-rows:auto auto auto auto}.columns-picker>label{grid-column:1;grid-row:1}.columns-picker>.column-summary{grid-column:1;grid-row:2}.columns-picker>button{grid-column:1;grid-row:3}.columns-picker>.column-menu{grid-column:1;grid-row:4}}
           </style>
+          
+<style>
+:root{--glass-shadow:0 14px 38px rgba(30,48,72,.09)}
+body[data-theme="light"]{color-scheme:light!important;color:#25374d!important;background:radial-gradient(ellipse at 8% 0%,rgba(244,135,91,.13),transparent 30%),radial-gradient(ellipse at 94% 4%,rgba(87,144,196,.10),transparent 32%),linear-gradient(145deg,#f8fafc,#f1f5f9 55%,#fff8f3)!important;font-family:'Inter',sans-serif!important}
+body[data-theme="light"] .main{max-width:1680px}
+body[data-theme="light"] .topbar,body[data-theme="light"] .tracking-hero{background:linear-gradient(115deg,rgba(255,255,255,.92),rgba(244,248,252,.88) 58%,rgba(255,239,228,.9))!important;color:#20364f!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 16px 42px rgba(35,55,80,.09),inset 0 1px #fff!important;backdrop-filter:blur(24px) saturate(145%)!important}
+body[data-theme="light"] .topbar h1,body[data-theme="light"] .topbar h2,body[data-theme="light"] .tracking-hero h2{color:#20364f!important;text-shadow:none!important}
+body[data-theme="light"] .hero-subtitle,body[data-theme="light"] .tracking-hero p{color:#708198!important}
+body[data-theme="light"] .eyebrow,body[data-theme="light"] .section-kicker{color:#d9673e!important}
+body[data-theme="light"] .period-picker{background:rgba(255,255,255,.76)!important;border-color:#dce5ee!important}
+body[data-theme="light"] .period-picker select{background:#fff!important;color:#344b64!important;border:1px solid #dce5ee!important}
+body[data-theme="light"] .period-apply{background:linear-gradient(135deg,#f18a58,#e45b32)!important}
+body[data-theme="light"] .card,body[data-theme="light"] .panel,body[data-theme="light"] .chart-panel,body[data-theme="light"] .choice-card,body[data-theme="light"] .filter-drawer,body[data-theme="light"] .results-panel,body[data-theme="light"] .tracking-panel{background:rgba(255,255,255,.73)!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:var(--glass-shadow),inset 0 1px rgba(255,255,255,.95)!important;backdrop-filter:blur(22px) saturate(145%)!important}
+body[data-theme="light"] .metric-value,body[data-theme="light"] .category-name,body[data-theme="light"] h2,body[data-theme="light"] .chart-panel h3,body[data-theme="light"] .form-section h3{color:#233a55!important;text-shadow:none!important}
+body[data-theme="light"] .metric-label,body[data-theme="light"] .panel-subtitle,body[data-theme="light"] .chart-panel .chart-desc,body[data-theme="light"] .muted{color:#75859b!important}
+body[data-theme="light"] .table-wrap{border-color:#dfe7ef!important;background:rgba(255,255,255,.76)!important}
+body[data-theme="light"] table{background:transparent!important}
+body[data-theme="light"] th{background:rgba(238,243,249,.94)!important;color:#53677f!important}
+body[data-theme="light"] td{color:#465c75!important;border-bottom-color:#e9eef4!important}
+body[data-theme="light"] tbody tr:nth-child(even){background:rgba(243,247,251,.68)!important}
+body[data-theme="light"] tbody tr:hover{background:rgba(255,239,229,.85)!important}
+body[data-theme="light"] .filter-drawer summary,body[data-theme="light"] .filter-body,body[data-theme="light"] .filter-popover,body[data-theme="light"] .column-menu{background:rgba(255,255,255,.9)!important}
+body[data-theme="light"] .filter-drawer summary b,body[data-theme="light"] .filter-field label{color:#344b64!important}
+body[data-theme="light"] input,body[data-theme="light"] select,body[data-theme="light"] textarea{background:rgba(255,255,255,.92)!important;color:#263b54!important;border-color:#d9e2eb!important}
+body[data-theme="light"] .form-section,body[data-theme="light"] .item-row,body[data-theme="light"] .disaster-choice{background:rgba(248,250,253,.78)!important;border-color:#e3eaf1!important}
+body[data-theme="light"] .footer{color:#8492a3!important;border-top-color:#e1e8ef!important}
+body[data-theme="dark"]{color-scheme:dark!important;color:#edf3ff!important;background:radial-gradient(ellipse at 8% 0%,rgba(56,108,255,.18),transparent 30%),radial-gradient(ellipse at 94% 4%,rgba(102,76,230,.16),transparent 32%),linear-gradient(145deg,#030713,#0b1730 56%,#050918)!important;font-family:'Inter',sans-serif!important}
+body[data-theme="dark"] .topbar,body[data-theme="dark"] .tracking-hero{background:linear-gradient(115deg,rgba(15,28,57,.88),rgba(14,29,61,.82) 60%,rgba(47,37,89,.78))!important;color:#f2f5ff!important;border:1px solid rgba(190,211,255,.16)!important;box-shadow:0 18px 48px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.1)!important;backdrop-filter:blur(24px) saturate(145%)!important}
+body[data-theme="dark"] .topbar h1,body[data-theme="dark"] .topbar h2,body[data-theme="dark"] .tracking-hero h2{color:#f3f6ff!important;text-shadow:none!important}
+body[data-theme="dark"] .hero-subtitle,body[data-theme="dark"] .tracking-hero p{color:#a5b3d0!important}
+body[data-theme="dark"] .eyebrow,body[data-theme="dark"] .section-kicker{color:#9aafff!important}
+body[data-theme="dark"] .period-picker{background:rgba(5,13,31,.5)!important;border-color:rgba(190,211,255,.17)!important}
+body[data-theme="dark"] .period-picker select,body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea{background:rgba(5,14,33,.88)!important;color:#edf3ff!important;border:1px solid rgba(190,211,255,.17)!important}
+body[data-theme="dark"] .period-apply{background:linear-gradient(135deg,#7169ff,#397ff4)!important}
+body[data-theme="dark"] .card,body[data-theme="dark"] .panel,body[data-theme="dark"] .chart-panel,body[data-theme="dark"] .choice-card,body[data-theme="dark"] .filter-drawer,body[data-theme="dark"] .results-panel,body[data-theme="dark"] .tracking-panel{background:linear-gradient(145deg,rgba(23,39,78,.78),rgba(9,19,43,.78))!important;border:1px solid rgba(190,211,255,.15)!important;box-shadow:0 14px 38px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.09)!important;backdrop-filter:blur(23px) saturate(145%)!important;color:#edf3ff!important}
+body[data-theme="dark"] .metric-value,body[data-theme="dark"] .category-name,body[data-theme="dark"] h2,body[data-theme="dark"] .chart-panel h3,body[data-theme="dark"] .form-section h3{color:#f0f3ff!important;text-shadow:none!important}
+body[data-theme="dark"] .metric-label,body[data-theme="dark"] .panel-subtitle,body[data-theme="dark"] .chart-panel .chart-desc,body[data-theme="dark"] .muted,body[data-theme="dark"] .category-meta{color:#9baaca!important}
+body[data-theme="dark"] .soft-pill{background:rgba(255,255,255,.07)!important;color:#c1ccef!important}
+body[data-theme="dark"] .table-wrap{border-color:rgba(190,211,255,.14)!important;background:rgba(5,12,28,.45)!important}
+body[data-theme="dark"] table{background:transparent!important}
+body[data-theme="dark"] th{background:rgba(26,42,82,.96)!important;color:#dfe6ff!important}
+body[data-theme="dark"] td{color:#c2cce4!important;border-bottom-color:rgba(190,211,255,.08)!important}
+body[data-theme="dark"] tbody tr:nth-child(even){background:rgba(255,255,255,.025)!important}
+body[data-theme="dark"] tbody tr:hover{background:rgba(91,119,255,.09)!important}
+body[data-theme="dark"] .filter-drawer summary,body[data-theme="dark"] .filter-body,body[data-theme="dark"] .filter-popover,body[data-theme="dark"] .column-menu{background:rgba(12,24,51,.96)!important}
+body[data-theme="dark"] .filter-drawer summary b,body[data-theme="dark"] .filter-field label,body[data-theme="dark"] label{color:#c4cfea!important}
+body[data-theme="dark"] .form-section,body[data-theme="dark"] .item-row,body[data-theme="dark"] .disaster-choice{background:rgba(7,17,39,.45)!important;border-color:rgba(190,211,255,.13)!important}
+body[data-theme="dark"] .disaster-preview,body[data-theme="dark"] .helper-note{background:rgba(255,255,255,.05)!important;border-color:rgba(190,211,255,.12)!important;color:#aab8d4!important}
+body[data-theme="dark"] .disaster-preview strong{color:#eaf0ff!important}
+body[data-theme="dark"] .secondary-btn{background:rgba(255,255,255,.08)!important;color:#d7e0f5!important;border-color:rgba(190,211,255,.16)!important}
+body[data-theme="dark"] .footer{color:#8191b4!important;border-top-color:rgba(190,211,255,.12)!important}
+body[data-theme="dark"] .notice{background:rgba(110,55,40,.2)!important;color:#ffd4c4!important;border-color:rgba(255,164,120,.2)!important}
+.theme-toggle{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid rgba(120,140,170,.25);border-radius:10px;background:rgba(255,255,255,.78);color:#344b64;font:700 10px 'Inter',sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 5px 14px rgba(35,55,80,.07)}
+.theme-toggle:hover{transform:translateY(-1px)}.theme-toggle-icon{font-size:15px;line-height:1}
+body[data-theme="dark"] .theme-toggle{background:rgba(17,30,59,.78)!important;border-color:rgba(190,211,255,.2)!important;color:#eaf0ff!important}
+@media(max-width:700px){.top-actions{align-items:stretch;flex-wrap:wrap}.theme-toggle{flex:1;justify-content:center}}
+</style>
+
+          <style>
+            /* ============================================================
+               BPBD UI FIX 2026-12-09: COMPLETE DARK/LIGHT TABLE COVERAGE
+               and compact logistics dashboard sizing.
+               ============================================================ */
+            html{color-scheme:light}
+            body[data-theme="light"] .table-wrap,
+            body[data-theme="light"] .table-shell{background:rgba(255,255,255,.94)!important;border-color:#dce5ed!important}
+            body[data-theme="light"] .table-wrap table,
+            body[data-theme="light"] .table-shell table{background:#fff!important;color:#30445c!important}
+            body[data-theme="light"] .table-wrap th,
+            body[data-theme="light"] .table-shell th{background:#edf2f7!important;color:#334b64!important}
+            body[data-theme="light"] .table-wrap td,
+            body[data-theme="light"] .table-shell td{background:transparent!important;color:#40566d!important;border-bottom-color:#e8edf3!important}
+            body[data-theme="light"] .table-wrap tbody tr:nth-child(even),
+            body[data-theme="light"] .table-shell tbody tr:nth-child(even){background:#f7f9fc!important}
+
+            body[data-theme="dark"]{color-scheme:dark!important;background:radial-gradient(ellipse at 8% 0%,rgba(61,105,255,.15),transparent 30%),radial-gradient(ellipse at 95% 5%,rgba(116,78,225,.12),transparent 32%),linear-gradient(145deg,#050a17,#0b1730 58%,#070d1e)!important;color:#e8efff!important}
+            body[data-theme="dark"] .main{color:#e8efff!important}
+            body[data-theme="dark"] .topbar{background:linear-gradient(115deg,rgba(12,25,52,.97),rgba(19,39,78,.95) 65%,rgba(48,38,87,.94))!important;border-color:rgba(190,211,255,.16)!important;color:#f1f5ff!important}
+            body[data-theme="dark"] .topbar h1,body[data-theme="dark"] .topbar h2,body[data-theme="dark"] .topbar h3{color:#f1f5ff!important}
+            body[data-theme="dark"] .hero-subtitle{color:#aebbd6!important}
+            body[data-theme="dark"] .panel,body[data-theme="dark"] .card,body[data-theme="dark"] .chart-panel,
+            body[data-theme="dark"] .choice-card,body[data-theme="dark"] .form-section,
+            body[data-theme="dark"] .filter-drawer,body[data-theme="dark"] .filter-body,
+            body[data-theme="dark"] .filter-popover,body[data-theme="dark"] .column-menu,
+            body[data-theme="dark"] .tracking-controls,body[data-theme="dark"] .disaster-choice{
+              background:linear-gradient(145deg,rgba(20,35,70,.96),rgba(8,18,42,.97))!important;
+              border-color:rgba(173,195,238,.18)!important;color:#e8efff!important;
+              box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045)!important;
+            }
+            body[data-theme="dark"] .choice-card h2,body[data-theme="dark"] .choice-card h3,
+            body[data-theme="dark"] .choice-card strong,body[data-theme="dark"] .panel h2,
+            body[data-theme="dark"] .panel h3,body[data-theme="dark"] .chart-panel h3,
+            body[data-theme="dark"] .metric-value,body[data-theme="dark"] .category-name{color:#edf3ff!important;text-shadow:none!important}
+            body[data-theme="dark"] .choice-card p,body[data-theme="dark"] .panel-subtitle,
+            body[data-theme="dark"] .chart-desc,body[data-theme="dark"] .muted,
+            body[data-theme="dark"] .metric-label,body[data-theme="dark"] .metric-foot,
+            body[data-theme="dark"] .category-meta,body[data-theme="dark"] .empty-state{color:#aab9d7!important}
+            body[data-theme="dark"] .table-wrap,body[data-theme="dark"] .table-shell{
+              background:rgba(5,12,29,.82)!important;border:1px solid rgba(173,195,238,.18)!important;
+              box-shadow:inset 0 1px rgba(255,255,255,.035)!important;
+            }
+            body[data-theme="dark"] .table-wrap table,body[data-theme="dark"] .table-shell table,
+            body[data-theme="dark"] table{background:transparent!important;color:#dce6fb!important;border-color:rgba(173,195,238,.13)!important}
+            body[data-theme="dark"] .table-wrap thead,body[data-theme="dark"] .table-shell thead{background:rgba(27,45,88,.98)!important}
+            body[data-theme="dark"] .table-wrap th,body[data-theme="dark"] .table-shell th,
+            body[data-theme="dark"] th{background:rgba(27,45,88,.98)!important;color:#e5edff!important;border-bottom:1px solid rgba(173,195,238,.16)!important}
+            body[data-theme="dark"] .table-wrap tbody,body[data-theme="dark"] .table-shell tbody,
+            body[data-theme="dark"] tbody{background:transparent!important}
+            body[data-theme="dark"] .table-wrap tbody tr,body[data-theme="dark"] .table-shell tbody tr,
+            body[data-theme="dark"] tbody tr{background:rgba(9,20,44,.78)!important}
+            body[data-theme="dark"] .table-wrap tbody tr:nth-child(even),
+            body[data-theme="dark"] .table-shell tbody tr:nth-child(even),
+            body[data-theme="dark"] tbody tr:nth-child(even){background:rgba(20,36,70,.72)!important}
+            body[data-theme="dark"] .table-wrap tbody tr:hover,
+            body[data-theme="dark"] .table-shell tbody tr:hover,
+            body[data-theme="dark"] tbody tr:hover{background:rgba(78,105,190,.22)!important}
+            body[data-theme="dark"] .table-wrap td,body[data-theme="dark"] .table-shell td,
+            body[data-theme="dark"] td{background:transparent!important;color:#d1dcf3!important;border-bottom:1px solid rgba(173,195,238,.10)!important}
+            body[data-theme="dark"] label,body[data-theme="dark"] .filter-field label,
+            body[data-theme="dark"] .filter-drawer summary b{color:#cbd7ef!important}
+            body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea{
+              background:#0a1732!important;color:#eaf0ff!important;border-color:rgba(173,195,238,.22)!important;color-scheme:dark!important
+            }
+            body[data-theme="dark"] input::placeholder,body[data-theme="dark"] textarea::placeholder{color:#8293b5!important}
+            body[data-theme="dark"] .item-row,body[data-theme="dark"] .disaster-preview,
+            body[data-theme="dark"] .helper-note,body[data-theme="dark"] .column-menu-head,
+            body[data-theme="dark"] .filter-select summary{background:rgba(7,17,39,.72)!important;border-color:rgba(173,195,238,.16)!important;color:#d7e2f8!important}
+            body[data-theme="dark"] .footer{color:#94a4c5!important;border-top-color:rgba(173,195,238,.15)!important}
+            body[data-theme="dark"] .notice{background:rgba(112,53,38,.24)!important;color:#ffd5c7!important;border-color:rgba(255,164,120,.2)!important}
+            body[data-theme="dark"] .status-in{background:rgba(30,145,101,.18)!important;color:#78e0b2!important}
+            body[data-theme="dark"] .status-out{background:rgba(225,103,67,.17)!important;color:#ffb49b!important}
+
+            /* Smaller logistics dashboard, preserving existing Chart.js config/data. */
+            body:has(.topbar .hero-copy h1) .main{max-width:1450px;padding:18px 22px 22px}
+            .topbar{min-height:118px!important;padding:19px 23px!important;margin-bottom:17px!important;border-radius:19px!important}
+            .topbar h1{font-size:clamp(25px,2.25vw,31px)!important;margin:8px 0 6px!important}
+            .hero-subtitle{font-size:12px!important}
+            .eyebrow{font-size:10px!important;letter-spacing:1.25px!important}
+            .section-heading{margin:17px 2px 10px!important}
+            .section-heading h2,.panel-head h2{font-size:15px!important}
+            .section-heading p,.panel-subtitle{font-size:10px!important}
+            .grid{gap:10px!important;margin-bottom:14px!important}
+            .card{min-height:108px!important;padding:13px 15px!important;border-radius:14px!important}
+            .metric-icon{width:32px!important;height:32px!important;font-size:17px!important}
+            .metric-label{font-size:10px!important;margin-top:8px!important}
+            .metric-value{font-size:25px!important}
+            .metric-foot{font-size:9px!important;margin-top:5px!important}
+            .panel,.chart-panel{padding:14px 16px!important;margin-bottom:13px!important;border-radius:14px!important}
+            .panel-head{margin-bottom:10px!important}
+            .chart-canvas{height:205px!important;min-height:0!important}
+            .chart-panel .chart-canvas{height:185px!important;min-height:0!important}
+            .chart-grid{gap:11px!important;margin-bottom:13px!important}
+            .chart-panel h3{font-size:12px!important}
+            .chart-panel .chart-desc{font-size:9px!important;margin-bottom:9px!important}
+            .table-wrap table{font-size:10px!important;min-width:560px}
+            .table-wrap th{font-size:9px!important;padding:8px 10px!important}
+            .table-wrap td{font-size:10px!important;padding:8px 10px!important}
+            .footer{font-size:9px!important;margin-top:15px!important}
+            .choice-grid{gap:14px!important;max-width:850px;margin:0 auto}
+            .choice-card{padding:23px!important;border-radius:17px!important;min-height:190px}
+            .choice-icon{width:48px!important;height:48px!important;font-size:24px!important;margin-bottom:13px!important}
+            .choice-card h2{font-size:15px!important}
+            .choice-card p{font-size:12px!important}
+            @media(max-width:760px){.chart-canvas{height:185px!important}.chart-panel .chart-canvas{height:165px!important}.topbar{padding:17px!important}.main{padding:13px!important}}
+
+
+            /* VALIDATION PAGE */
+            .validation-intro{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:2px 0 15px;padding:16px 18px;border:1px solid #dce5ed;border-radius:14px;background:linear-gradient(110deg,#fff,#f7f9fc)}
+            .validation-intro h2{font-size:18px;margin:3px 0 4px;color:#20364f}
+            .validation-intro p{font-size:11px;color:#718198;margin:0}
+            .validation-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:13px}
+            .validation-stat{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #e0e7ef;border-radius:12px;background:#fff;min-width:0}
+            .validation-stat-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;font-size:17px;font-weight:900;background:#f0f3f7;color:#5b6d82}
+            .validation-stat small{display:block;color:#718198;font-size:9px;font-weight:700}
+            .validation-stat strong{display:block;color:#263b54;font-size:21px;line-height:1.2}
+            .validation-stat.pending .validation-stat-icon{background:#fff3dc;color:#a96a0c}
+            .validation-stat.approved .validation-stat-icon{background:#e5f7ef;color:#16815a}
+            .validation-stat.rejected .validation-stat-icon{background:#ffebe9;color:#bd4943}
+            .validation-panel{padding:15px 16px!important}
+            .validation-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+            .validation-toolbar h3{font-size:13px;color:#20364f}
+            .validation-filter{display:flex;align-items:center;gap:7px}
+            .validation-filter label{font-size:10px;color:#62748a;font-weight:800}
+            .validation-filter select{width:145px;margin:0;padding:8px 9px;font-size:10px}
+            .validation-filter button,.validation-actions button,.validation-actions a{font-size:9px;padding:7px 9px;border-radius:7px;white-space:nowrap}
+            .validation-table-wrap{border-radius:10px}
+            .validation-table{min-width:880px!important;font-size:10px!important}
+            .validation-table th{font-size:9px!important;padding:9px 10px!important}
+            .validation-table td{font-size:10px!important;padding:9px 10px!important;vertical-align:middle}
+            .validation-table td strong{display:block;font-size:10px}
+            .row-sub{display:block;margin-top:3px;color:#8190a4;font-size:8px}
+            .type-chip,.approval-badge{display:inline-flex;align-items:center;padding:4px 7px;border-radius:99px;font-size:9px;font-weight:850;white-space:nowrap}
+            .type-in{background:#e8f7ef;color:#18764f}.type-out{background:#fff0e8;color:#c3471b}
+            .approval-badge.pending{background:#fff3dc;color:#98600b}.approval-badge.approved{background:#e5f7ef;color:#16784f}.approval-badge.rejected{background:#ffebe9;color:#b43e38}.approval-badge.revision{background:#eeeaff;color:#6550b6}
+            .quantity-cell{font-weight:800;font-variant-numeric:tabular-nums}
+            .validation-actions{display:flex;align-items:center;gap:6px;min-width:280px}
+            .status-action-form{display:flex;align-items:center;gap:5px;margin:0}
+            .status-action-form select{width:112px;margin:0;padding:7px 7px;font-size:9px}
+            .validation-footnote{font-size:10px;color:#7c8b9e;margin:12px 2px 0;line-height:1.5}
+            .validation-edit-panel{max-width:850px;margin:0 auto}
+            .validation-edit-form .edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+            .validation-edit-form .field{min-width:0}
+            .validation-edit-form .field.full{grid-column:1/-1}
+            .validation-edit-form label{display:block;font-size:10px;margin-bottom:3px}
+            .validation-edit-form input,.validation-edit-form select,.validation-edit-form textarea{margin:0 0 8px;padding:9px 10px;font-size:11px}
+            .validation-edit-form textarea{min-height:75px}
+            .validation-edit-form .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+            body[data-theme="dark"] .validation-intro,body[data-theme="dark"] .validation-stat{background:linear-gradient(145deg,rgba(20,35,70,.96),rgba(8,18,42,.97))!important;border-color:rgba(173,195,238,.18)!important}
+            body[data-theme="dark"] .validation-intro h2,body[data-theme="dark"] .validation-toolbar h3,body[data-theme="dark"] .validation-stat strong{color:#edf3ff!important}
+            body[data-theme="dark"] .validation-intro p,body[data-theme="dark"] .validation-stat small,body[data-theme="dark"] .validation-footnote{color:#aab9d7!important}
+            body[data-theme="dark"] .validation-stat-icon{background:rgba(255,255,255,.08)!important;color:#d7e2f8!important}
+            body[data-theme="dark"] .type-in{background:rgba(30,145,101,.17)!important;color:#83e2b8!important}
+            body[data-theme="dark"] .type-out{background:rgba(225,103,67,.17)!important;color:#ffb49b!important}
+            body[data-theme="dark"] .approval-badge.pending{background:rgba(201,137,42,.18)!important;color:#ffd68b!important}
+            body[data-theme="dark"] .approval-badge.approved{background:rgba(30,145,101,.18)!important;color:#83e2b8!important}
+            body[data-theme="dark"] .approval-badge.rejected{background:rgba(200,69,69,.18)!important;color:#ffaaa5!important}
+            body[data-theme="dark"] .approval-badge.revision{background:rgba(118,94,220,.2)!important;color:#c7baff!important}
+            @media(max-width:760px){.validation-toolbar,.validation-intro{align-items:flex-start;flex-direction:column}.validation-filter{width:100%;flex-wrap:wrap}.validation-stats{grid-template-columns:1fr}.validation-edit-form .edit-grid{grid-template-columns:1fr}.validation-edit-form .field.full{grid-column:auto}}
+          </style>
         </head>
-        <body>
+        <body data-theme="light">
           <main class="main">
             <header class="topbar">
               <div class="hero-copy">
@@ -380,10 +601,7 @@ class BpbdController {
               </div>
               <div class="top-actions">
                 __PERIOD_FILTER__
-                <a class="button transaction-cta" href="/input-transaksi" aria-label="Tambah transaksi logistik" title="Tambah transaksi logistik">
-                  <span class="plus-mark">+</span>
-                  <span class="cta-label"><strong>Transaksi Logistik</strong></span>
-                </a>
+
               </div>
             </header>
             __ISI__
@@ -392,16 +610,21 @@ class BpbdController {
               <span>Dashboard operasional persediaan</span>
             </div>
           </main>
-          <script>
-            (function(){const type=document.getElementById('periodType'),part=document.getElementById('periodPart'),year=document.querySelector('[name=tahun]');if(!type||!part)return;const params=new URLSearchParams(location.search);const sets={tahun:[],semester:['Semester 1','Semester 2'],kuartal:['Kuartal 1','Kuartal 2','Kuartal 3','Kuartal 4'],triwulan:['Triwulan 1','Triwulan 2','Triwulan 3','Triwulan 4'],bulan:['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']};type.value=params.get('periode')||'tahun';if(year)year.value=params.get('tahun')||'2026';function sync(){const a=sets[type.value]||[];part.innerHTML=a.map((x,i)=>'<option value="'+(i+1)+'">'+x+'</option>').join('');part.style.display=a.length?'':'none';if(a.length)part.value=params.get('bagian')||'1';}type.addEventListener('change',sync);sync();})();
-          </script>
+          <script defer src="/js/bpbd-ui.js?v=20261209-3"></script>
         </body>
         </html>
         """;
+        StringBuilder yearOptions = new StringBuilder();
+        int currentYear = LocalDate.now().getYear();
+        for (int y = currentYear; y >= currentYear - 5; y--) {
+            yearOptions.append("<option value='").append(y).append("'")
+                    .append(y == currentYear ? " selected" : "").append(">")
+                    .append(y).append("</option>");
+        }
         String periodFilter = "Dashboard Logistik".equals(judul) ? """
                 <form class="date period-picker" method="get" action="/logistik" id="periodForm">
                   <select name="periode" id="periodType" aria-label="Jenis periode"><option value="tahun">Tahun</option><option value="semester">Semester</option><option value="kuartal">Kuartal</option><option value="triwulan">Triwulan</option><option value="bulan">Bulan</option></select>
-                  <select name="tahun" aria-label="Tahun"><option value="2026" selected>2026</option><option value="2025">2025</option><option value="2024">2024</option></select>
+                  <select name="tahun" aria-label="Tahun">__YEAR_OPTIONS__</select>
                   <select name="bagian" id="periodPart" aria-label="Bagian periode" style="display:none"></select>
                   <button type="submit" class="period-apply">Terapkan</button>
                 </form>
@@ -412,21 +635,29 @@ class BpbdController {
         return html.replace("__JUDUL__", escape(judul))
                 .replace("__JUDUL_H1__", escape(judul))
                 .replace("__HERO_SUBTITLE__", escape(heroSubtitle))
-                .replace("__PERIOD_FILTER__", periodFilter)
+                 .replace("__PERIOD_FILTER__", periodFilter.replace("__YEAR_OPTIONS__", yearOptions.toString()))
                 .replace("__TANGGAL__", LocalDate.now().toString())
                 .replace("__ISI__", isi == null ? "" : isi);
     }
 
     @GetMapping("/")
     @ResponseBody
-    public String dashboard() { return logistik("tahun",2026,1); }
+    public String dashboard() { return logistik("tahun",LocalDate.now().getYear(),1); }
 
     @GetMapping("/logistik")
     @ResponseBody
     public String logistik(@RequestParam(defaultValue="tahun") String periode,
-                           @RequestParam(defaultValue="2026") int tahun,
+                           @RequestParam(defaultValue="0") int tahun,
                            @RequestParam(defaultValue="1") int bagian) {
+        if (tahun <= 0) tahun = LocalDate.now().getYear();
         StringBuilder isi = new StringBuilder();
+        isi.append("""
+            <div style="display:flex;justify-content:flex-end;margin-bottom:18px">
+                <a class="button" href="/kebencanaan">
+                    Dashboard Kebencanaan →
+                </a>
+            </div>
+            """);
         try {
             LocalDate periodeMulai;
             LocalDate periodeAkhir;
@@ -442,14 +673,16 @@ class BpbdController {
             List<Map<String,Object>> masukTerbaru = jdbc.queryForList(sqlPeriode("""
                 SELECT tanggal, nama_barang, nama_sumber, jumlah, keterangan, status_approval
                 FROM bidang2.v_rujukan_logistik_masuk
-                WHERE tanggal >= DATE '2026-01-01' AND tanggal < DATE '2027-01-01'
+                WHERE status_approval='Disetujui'
+                  AND tanggal >= DATE '2026-01-01' AND tanggal < DATE '2027-01-01'
                 ORDER BY tanggal DESC, id_baris_masuk DESC LIMIT 5
                 """,pStart,pEnd));
             List<Map<String,Object>> keluarTerbaru = jdbc.queryForList(sqlPeriode("""
                 SELECT tanggal_transaksi, tanggal_kejadian, nama_bencana, kecamatan,
                        kelurahan, nama_barang, jumlah, keterangan, status_approval
                 FROM bidang2.v_rujukan_logistik_keluar
-                WHERE tanggal_transaksi >= DATE '2026-01-01' AND tanggal_transaksi < DATE '2027-01-01'
+                WHERE status_approval='Disetujui'
+                  AND tanggal_transaksi >= DATE '2026-01-01' AND tanggal_transaksi < DATE '2027-01-01'
                 ORDER BY tanggal_transaksi DESC, id_baris_keluar DESC LIMIT 5
                 """,pStart,pEnd));
 
@@ -538,14 +771,13 @@ class BpbdController {
                 .append(tabelMap(masukTerbaru)).append("</div>");
             isi.append("<div class='panel'><div class='panel-head'><div><h2>Logistik Keluar Terbaru</h2><p class='panel-subtitle'>Menampilkan 5 transaksi terbaru pada periode terpilih</p></div></div>")
                 .append(tabelMap(keluarTerbaru)).append("</div>");
-            isi.append(panelTracking(periodeMulai,periodeAkhir));
             isi.append("<script src='https://cdn.jsdelivr.net/npm/chart.js'></script><script>")
                 .append("const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];")
                 .append("const stokLabels=").append(jsonArray(stok2026,"nama_barang")).append(";const stokValues=").append(jsonNumbers(stok2026,"stok")).append(";")
                 .append("const bulanMasuk=").append(jsonNumbers(bulanan,"masuk")).append(";const bulanKeluar=").append(jsonNumbers(bulanan,"keluar")).append(";")
                 .append("const sumberLabels=").append(jsonArray(sumber,"label")).append(";const sumberValues=").append(jsonNumbers(sumber,"nilai")).append(";")
                 .append("const kecLabels=").append(jsonArray(kecamatan,"label")).append(";const kecValues=").append(jsonNumbers(kecamatan,"nilai")).append(";")
-                .append("Chart.defaults.font.family='Inter,Segoe UI,Arial';Chart.defaults.color='#607286';")
+                .append("Chart.defaults.font.family='Inter,Segoe UI,Arial';Chart.defaults.color=document.body.dataset.theme==='dark'?'#b9c7e5':'#61748b';Chart.defaults.borderColor=document.body.dataset.theme==='dark'?'rgba(190,211,255,.12)':'rgba(44,67,94,.10)';")
                 .append("new Chart(document.getElementById('stokChart'),{type:'bar',data:{labels:stokLabels,datasets:[{label:'Stok gudang',data:stokValues,backgroundColor:'#f4773b',borderRadius:7}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:false,maxRotation:55,minRotation:25}},y:{beginAtZero:true,title:{display:true,text:'Jumlah stok'}}}}});")
                 .append("new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:months,datasets:[{label:'Barang masuk',data:bulanMasuk,borderColor:'#169b69',backgroundColor:'#169b69',tension:.3},{label:'Barang keluar',data:bulanKeluar,borderColor:'#f15a24',backgroundColor:'#f15a24',tension:.3}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,title:{display:true,text:'Jumlah barang'}}}}});")
                 .append("new Chart(document.getElementById('sumberChart'),{type:'pie',data:{labels:sumberLabels,datasets:[{data:sumberValues,backgroundColor:['#f15a24','#203e5d','#f6a15c','#5a9b83','#8b78b8','#e5c45c','#76a9c8']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});")
@@ -632,6 +864,7 @@ class BpbdController {
                                 List<String> jenis, List<String> barang, List<String> sumber, List<String> status,
                                 List<String> kecamatan, List<String> kelurahan, int limit) {
         boolean masuk = "masuk".equalsIgnoreCase(type);
+        status = List.of("Disetujui");
         String safeType = masuk ? "masuk" : "keluar";
         LinkedHashMap<String,String> fields = masuk ? IN_FIELDS : OUT_FIELDS;
         String view = masuk ? "bidang2.v_rujukan_logistik_masuk" : "bidang2.v_rujukan_logistik_keluar";
@@ -645,6 +878,8 @@ class BpbdController {
         List<Object> args=new ArrayList<>();
         StringBuilder where=new StringBuilder(" WHERE "+dateColumn+" >= ? AND "+dateColumn+" <= ? ");
         args.add(java.sql.Date.valueOf(startDate)); args.add(java.sql.Date.valueOf(endDate));
+        where.append(" AND v.status_approval = ? ");
+        args.add("Disetujui");
         if(masuk) {
             addInFilter(where,args,"v.id_sumber",sumber);
         } else {
@@ -669,7 +904,7 @@ class BpbdController {
          .append("<details class='filter-drawer'><summary><span class='filter-summary-icon'>⌕</span><span><b>Filter kategori dan kolom laporan</b><small>Sesuaikan isi laporan tanpa berpindah halaman</small></span><span class='summary-end'>BUKA FILTER　⌄</span></summary><div class='filter-body'>");
         h.append("<div class='filter-section-title'>Filter kategori</div><div class='filter-grid'>");
         String barangOpts=filterOptions("SELECT id_barang AS value,nama_barang AS label FROM master.barang ORDER BY nama_barang","value","label",barang);
-        String statusOpts=filterOptions("SELECT DISTINCT status_approval AS value,status_approval AS label FROM bidang2.logistik_"+(masuk?"masuk":"keluar")+" ORDER BY status_approval","value","label",status);
+        String statusOpts=filterOptions("SELECT 'Disetujui' AS value,'Disetujui' AS label","value","label",status);
         h.append(multiFilter("Nama barang","barang",barangOpts,barang)).append(multiFilter("Status persetujuan","status",statusOpts,status));
         if(masuk){
             String sumberOpts=filterOptions("SELECT id_sumber AS value,nama_sumber AS label FROM master.sumber ORDER BY nama_sumber","value","label",sumber);
@@ -803,7 +1038,8 @@ class BpbdController {
             SELECT tanggal_transaksi, tanggal_kejadian, nama_bencana, kecamatan, kelurahan,
                    nama_barang, jumlah, keterangan, status_approval
             FROM bidang2.v_rujukan_logistik_keluar
-            WHERE tanggal_transaksi >= DATE '2026-01-01' AND tanggal_transaksi < DATE '2027-01-01'
+            WHERE status_approval='Disetujui'
+              AND tanggal_transaksi >= DATE '2026-01-01' AND tanggal_transaksi < DATE '2027-01-01'
             ORDER BY tanggal_transaksi DESC,id_baris_keluar DESC LIMIT 10
             """,periodeMulai.toString(),periodeAkhir.toString()));
         StringBuilder h=new StringBuilder("<div class='panel tracking-preview'><div class='results-head'><div><h2>Tracking Laporan Logistik</h2><p class='panel-subtitle'>Susun laporan logistik masuk maupun keluar berdasarkan variabel rujukan masing-masing.</p></div><a class='primary-btn' href='/tracking'>Buka tracking lengkap　→</a></div>");
@@ -884,8 +1120,8 @@ class BpbdController {
                 INSERT INTO bidang2.kejadian_bencana
                 (id_bencana,id_jenis_bencana,tanggal_lapor,pukul_lapor,tanggal_kejadian,pukul_kejadian,id_wilayah,
                  alamat,rt,rw,pemilik_terdampak,jumlah_kk,jumlah_jiwa,total_kerugian,kronologi,
-                 korban_ps,korban_md,korban_lb,korban_lr,sumber_info,no_kontak,maps,link_foto)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                 korban_ps,korban_md,korban_lb,korban_lr,sumber_info,no_kontak,maps,link_foto,status_approval)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'Menunggu')
                 """, idBencana,id_jenis_bencana,java.sql.Date.valueOf(tanggal_lapor),java.sql.Time.valueOf(pukul_lapor+ (pukul_lapor.length()==5?":00":"")),
                 java.sql.Date.valueOf(tanggal_kejadian),java.sql.Time.valueOf(pukul_kejadian+ (pukul_kejadian.length()==5?":00":"")),id_wilayah,
                 alamat,rt,rw,pemilik_terdampak,jumlah_kk,jumlah_jiwa,total_kerugian,kronologi,korban_ps,korban_md,korban_lb,korban_lr,sumber_info,no_kontak,maps,link_foto);
@@ -900,6 +1136,7 @@ class BpbdController {
             FROM bidang2.kejadian_bencana k
             INNER JOIN master.jenis_bencana j ON j.id_jenis_bencana=k.id_jenis_bencana
             INNER JOIN master.wilayah w ON w.id_wilayah=k.id_wilayah
+            WHERE k.status_approval='Disetujui'
             ORDER BY k.tanggal_kejadian DESC,k.pukul_kejadian DESC,k.tanggal_lapor DESC,k.pukul_lapor DESC,k.id_bencana DESC
             """);
         StringBuilder h=new StringBuilder("<option value=''>Pilih kejadian bencana...</option><option value='__NEW__'>＋ Input kejadian bencana baru</option>");
@@ -949,9 +1186,9 @@ class BpbdController {
             }
             f.append("</div></section>");
             if(!masuk){
-                JsonNode bencana=ambilData("kejadian_bencana");
-                f.append("<section class='form-section'><h3>02 · Tujuan penyaluran</h3><p>Pilih kejadian bencana yang sudah terdaftar. Periksa tanggal, jenis, wilayah, dan pelapor sebelum menyimpan.</p>");
-                if(bencana.isEmpty()) f.append("<div class='notice'>Belum ada kejadian bencana yang tercatat. Input kejadian bencana terlebih dahulu melalui modul kejadian.</div><a class='secondary-btn' href='/kejadian-baru'>＋ Input kejadian bencana baru</a>");
+                boolean noApprovedDisasters=bencanaKosong();
+                f.append("<section class='form-section'><h3>02 · Tujuan penyaluran</h3><p>Pilih kejadian bencana yang sudah disetujui validator. Periksa tanggal, jenis, wilayah, dan pelapor sebelum menyimpan.</p>");
+                if(noApprovedDisasters) f.append("<div class='notice'>Belum ada kejadian bencana yang tercatat. Input kejadian bencana terlebih dahulu melalui modul kejadian.</div><a class='secondary-btn' href='/kebencanaan/input'>＋ Input kejadian bencana baru</a>");
                 else f.append("<label>Kejadian bencana</label><select name='id_bencana' id='disasterSelect' required>").append(opsiBencana()).append("</select><div class='disaster-preview' id='disasterPreview'><div><small>Tanggal kejadian</small><strong id='dTanggal'>Belum dipilih</strong></div><div><small>Jenis bencana</small><strong id='dNama'>-</strong></div><div><small>Wilayah</small><strong id='dWilayah'>-</strong></div><div><small>Pelapor / sumber info</small><strong id='dPelapor'>-</strong></div><div><small>Pemilik terdampak</small><strong id='dTerdampak'>-</strong></div><div><small>KK / jiwa</small><strong id='dKorban'>-</strong></div></div>");
                 f.append("</section>");
             }
@@ -964,7 +1201,7 @@ class BpbdController {
               const barangOptionHtml=document.querySelector('#itemsContainer .item-row select').innerHTML;
               function addItem(){const wrap=document.createElement('div');wrap.innerHTML=`<div class="item-row"><div><label>Nama barang</label><select name="id_barang" required>${barangOptionHtml}</select></div><div><label>Jumlah</label><input type="number" name="jumlah" min="0.01" step="0.01" placeholder="0" required></div><button type="button" class="remove-item" onclick="removeItem(this)" title="Hapus barang">×</button></div>`;document.getElementById('itemsContainer').appendChild(wrap.firstElementChild);}
               function removeItem(btn){const rows=document.querySelectorAll('#itemsContainer .item-row');if(rows.length>1)btn.closest('.item-row').remove();}
-              const ds=document.getElementById('disasterSelect');if(ds)ds.addEventListener('change',()=>{const o=ds.selectedOptions[0];if(o.value==='__NEW__'){window.location.href='/kejadian-baru';return;}document.getElementById('dTanggal').textContent=o.dataset.tanggal||'Belum dipilih';document.getElementById('dNama').textContent=o.dataset.nama||'-';document.getElementById('dWilayah').textContent=o.dataset.kecamatan?(o.dataset.kecamatan+' / '+o.dataset.kelurahan):'-';document.getElementById('dPelapor').textContent=o.dataset.pelapor||'-';document.getElementById('dTerdampak').textContent=o.dataset.terdampak||'-';document.getElementById('dKorban').textContent=(o.dataset.kk||'0')+' KK / '+(o.dataset.jiwa||'0')+' jiwa';});
+              const ds=document.getElementById('disasterSelect');if(ds)ds.addEventListener('change',()=>{const o=ds.selectedOptions[0];if(o.value==='__NEW__'){window.location.href='/kebencanaan/input';return;}document.getElementById('dTanggal').textContent=o.dataset.tanggal||'Belum dipilih';document.getElementById('dNama').textContent=o.dataset.nama||'-';document.getElementById('dWilayah').textContent=o.dataset.kecamatan?(o.dataset.kecamatan+' / '+o.dataset.kelurahan):'-';document.getElementById('dPelapor').textContent=o.dataset.pelapor||'-';document.getElementById('dTerdampak').textContent=o.dataset.terdampak||'-';document.getElementById('dKorban').textContent=(o.dataset.kk||'0')+' KK / '+(o.dataset.jiwa||'0')+' jiwa';});
               document.getElementById('transactionForm').addEventListener('submit',e=>{const rows=[...document.querySelectorAll('#itemsContainer .item-row')];if(!rows.length||rows.some(r=>!r.querySelector('select').value||!(Number(r.querySelector('input').value)>0))){e.preventDefault();alert('Lengkapi nama barang dan jumlah untuk setiap baris.');}});
               </script>
               """);
@@ -973,7 +1210,7 @@ class BpbdController {
     }
 
     private boolean bencanaKosong() {
-        return jdbc.queryForObject("SELECT COUNT(*) FROM bidang2.kejadian_bencana",Integer.class)==0;
+        return jdbc.queryForObject("SELECT COUNT(*) FROM bidang2.kejadian_bencana WHERE status_approval='Disetujui'",Integer.class)==0;
     }
 
     @PostMapping("/input-transaksi")
@@ -1002,7 +1239,7 @@ class BpbdController {
             }
             if("Keluar".equalsIgnoreCase(jenis)) {
                 if(id_bencana.isBlank()) throw new IllegalArgumentException("Pilih kejadian bencana tujuan distribusi.");
-                Integer valid=jdbc.queryForObject("SELECT COUNT(*) FROM bidang2.kejadian_bencana WHERE id_bencana=?",Integer.class,id_bencana);
+                Integer valid=jdbc.queryForObject("SELECT COUNT(*) FROM bidang2.kejadian_bencana WHERE id_bencana=? AND status_approval='Disetujui'",Integer.class,id_bencana);
                 if(valid==null||valid==0) throw new IllegalArgumentException("Kejadian bencana tidak ditemukan. Pilih kejadian yang terdaftar.");
                 if(tanggal_transaksi==null||tanggal_transaksi.isBlank()) throw new IllegalArgumentException("Tanggal transaksi keluar wajib diisi.");
                 String trx=idAcak("T",10);
@@ -1018,6 +1255,9 @@ class BpbdController {
             return halaman("Transaksi Gagal",pesan("Gagal menyimpan transaksi: "+e.getMessage()));
         }
     }
+
+
+    // Modul validasi dipisahkan ke ValidasiController.java.
 
     @GetMapping("/data")
     @ResponseBody
